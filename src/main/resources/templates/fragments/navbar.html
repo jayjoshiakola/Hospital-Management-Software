@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+    <div th:fragment="navbar">
+        <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
+            <div class="container-fluid">
+                <a class="navbar-brand" th:href="@{/}">Hospital Suite</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="mainNavbar">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/patients/list}">Patients</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/appointments/list}">Appointments</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/indoor-admissions/list}">Indoor Patients</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/billing}">Billing</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" th:href="@{/inventory/manage}">Inventory</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </div>
+</body>
+</html>

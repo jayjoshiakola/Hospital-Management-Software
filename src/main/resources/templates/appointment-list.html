@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Appointment List</title>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Bootstrap 5.3 CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+        .table-hover tbody tr:hover { background-color: #f5faff; cursor: pointer; }
+        .search-bar { max-width: 350px; }
+        .rounded-card { border-radius: 1.25rem; }
+        .today-btn { min-width: 180px; }
+    </style>
+</head>
+<body class="bg-light">
+<div th:replace="fragments/navbar :: navbar"></div>
+<div class="container mt-5">
+    <div class="card shadow rounded-card border-0">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+                <h2 class="text-primary mb-0">Appointment List</h2>
+                <a href="/appointments/create" class="btn btn-success btn-lg rounded-4 shadow">+ Add Appointment</a>
+            </div>
+            <div class="d-flex flex-wrap gap-3 mb-3">
+                <input id="searchInput" type="text" class="form-control search-bar" placeholder="Search by patient name, blood pressure, or weight...">
+                <button class="btn btn-info btn-lg today-btn" id="todayBtn"><i class="bi bi-calendar-day"></i> Today Appointments</button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Patient Name</th>
+                            <th>Date</th>
+                            <th>Blood Pressure</th>
+                            <th>Weight (kg)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="appointmentsTable">
+                        <!-- Rows are injected via JS -->
+                    </tbody>
+                </table>
+            </div>
+            <div id="appointmentPaginationWrapper" class="d-flex justify-content-between align-items-center mt-4 flex-wrap gap-2" style="display: none;">
+                <span id="appointmentPaginationSummary" class="text-muted small mb-0"></span>
+                <ul class="pagination mb-0" id="appointmentPaginationControls"></ul>
+            </div>
+            <div id="noResults" class="alert alert-info text-center mt-4" style="display:none;">
+                No appointments found.
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    let appointmentPage = 0;
+    let appointmentPageSize = 10;
+    let appointmentSearch = '';
+    let appointmentDateFilter = '';
+
+    function renderAppointments(appointments) {
+        const tbody = document.getElementById('appointmentsTable');
+        const noResults = document.getElementById('noResults');
+        tbody.innerHTML = '';
+
+        if (!appointments || appointments.length === 0) {
+            noResults.innerText = 'No appointments found.';
+            noResults.style.display = 'block';
+            return;
+        }
+
+        noResults.style.display = 'none';
+
+        appointments.forEach(appt => {
+            const tr = document.createElement('tr');
+            tr.classList.add('clickable-row');
+            tr.onclick = () => window.location.href = `/appointment-details?id=${appt.id}`;
+            const createdAt = appt.createdAt ? appt.createdAt.replace('T', ' ').substring(0, 16) : '';
+            tr.innerHTML = `
+                <td>${appt.patient?.name || ''}</td>
+                <td>${createdAt}</td>
+                <td>${appt.bloodPressure || ''}</td>
+                <td>${appt.weight ?? ''}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function createAppointmentPageItem(label, targetPage, disabled, active = false) {
+        const li = document.createElement('li');
+        li.className = `page-item ${disabled ? 'disabled' : ''} ${active ? 'active' : ''}`.trim();
+
+        const link = document.createElement('a');
+        link.className = 'page-link';
+        link.href = '#';
+        link.textContent = label;
+
+        if (disabled) {
+            link.tabIndex = -1;
+            link.setAttribute('aria-disabled', 'true');
+        } else {
+            link.addEventListener('click', (event) => {
+                event.preventDefault();
+                if (targetPage === appointmentPage || targetPage < 0) {
+                    return;
+                }
+                appointmentPage = targetPage;
+                fetchAppointments();
+            });
+        }
+
+        li.appendChild(link);
+        return li;
+    }
+
+    function updateAppointmentPaginationControls(pageData) {
+        const wrapper = document.getElementById('appointmentPaginationWrapper');
+        const controls = document.getElementById('appointmentPaginationControls');
+        const summary = document.getElementById('appointmentPaginationSummary');
+
+        controls.innerHTML = '';
+
+        if (!pageData || pageData.totalPages <= 1) {
+            wrapper.style.display = 'none';
+            summary.textContent = '';
+            return;
+        }
+
+        wrapper.style.display = '';
+
+        const { pageNumber, totalPages, totalElements, pageSize: size, first, last } = pageData;
+        const start = totalElements === 0 ? 0 : pageNumber * size + 1;
+        const end = totalElements === 0 ? 0 : Math.min(totalElements, (pageNumber + 1) * size);
+        summary.textContent = `Showing ${start}–${end} of ${totalElements} appointments`;
+
+        controls.appendChild(createAppointmentPageItem('Prev', pageNumber - 1, first));
+
+        const maxButtons = 5;
+        let startPage = Math.max(0, pageNumber - Math.floor(maxButtons / 2));
+        let endPage = Math.min(totalPages - 1, startPage + maxButtons - 1);
+        if (endPage - startPage + 1 < maxButtons) {
+            startPage = Math.max(0, endPage - maxButtons + 1);
+        }
+
+        for (let i = startPage; i <= endPage; i++) {
+            controls.appendChild(createAppointmentPageItem((i + 1).toString(), i, false, i === pageNumber));
+        }
+
+        controls.appendChild(createAppointmentPageItem('Next', pageNumber + 1, last));
+    }
+
+    function buildAppointmentQueryParams() {
+        const params = new URLSearchParams();
+        params.set('page', appointmentPage);
+        params.set('size', appointmentPageSize);
+
+        if (appointmentSearch) {
+            params.set('search', appointmentSearch);
+        }
+
+        if (appointmentDateFilter) {
+            params.set('date', appointmentDateFilter);
+        }
+
+        return params.toString();
+    }
+
+    function fetchAppointments() {
+        const params = buildAppointmentQueryParams();
+        const url = params ? `/api/appointments?${params}` : '/api/appointments';
+
+        fetch(url)
+            .then(resp => {
+                if (!resp.ok) {
+                    throw new Error('Failed to load appointments');
+                }
+                return resp.json();
+            })
+            .then(data => {
+                appointmentPage = data.pageNumber ?? 0;
+                appointmentPageSize = data.pageSize ?? appointmentPageSize;
+                renderAppointments(data.content || []);
+                updateAppointmentPaginationControls(data);
+            })
+            .catch(() => {
+                document.getElementById('appointmentsTable').innerHTML = '';
+                const noResults = document.getElementById('noResults');
+                noResults.innerText = 'Error loading appointments!';
+                noResults.style.display = 'block';
+                document.getElementById('appointmentPaginationWrapper').style.display = 'none';
+            });
+    }
+
+    function resetTodayButton(isActive) {
+        const todayBtn = document.getElementById('todayBtn');
+        if (isActive) {
+            todayBtn.classList.remove('btn-info');
+            todayBtn.classList.add('btn-warning');
+        } else {
+            todayBtn.classList.remove('btn-warning');
+            todayBtn.classList.add('btn-info');
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const searchInput = document.getElementById('searchInput');
+        const todayBtn = document.getElementById('todayBtn');
+
+        fetchAppointments();
+
+        searchInput.addEventListener('input', function () {
+            appointmentSearch = this.value.trim();
+            appointmentPage = 0;
+            if (appointmentSearch.length > 0) {
+                appointmentDateFilter = '';
+                resetTodayButton(false);
+            }
+            fetchAppointments();
+        });
+
+        todayBtn.addEventListener('click', () => {
+            appointmentDateFilter = appointmentDateFilter === 'TODAY' ? '' : 'TODAY';
+            appointmentSearch = '';
+            searchInput.value = '';
+            appointmentPage = 0;
+            resetTodayButton(appointmentDateFilter === 'TODAY');
+            fetchAppointments();
+        });
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Daily Inventory Tally</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+</head>
+<body>
+<div th:replace="~{fragments/navbar :: navbar}"></div>
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1">Daily Inventory Tally</h1>
+            <p class="text-muted mb-0">Log counted quantities from wards and theatres to keep parity with book stock.</p>
+        </div>
+        <a class="btn btn-outline-secondary" th:href="@{/inventory/manage}">Back to Catalogue</a>
+    </div>
+
+    <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <form th:action="@{/inventory/tally}" th:object="${form}" method="post" class="card">
+                <div class="card-header">Record New Tally</div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label" for="itemId">Inventory Item</label>
+                        <select class="form-select" id="itemId" th:field="*{itemId}" required>
+                            <option value="" disabled>Select an item</option>
+                            <option th:each="item : ${items}" th:value="${item.id}" th:text="${item.name + ' (' + (item.location != null ? item.location : 'Unassigned') + ')'}"></option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="countedQuantity">Counted Quantity</label>
+                        <input type="number" min="0" class="form-control" id="countedQuantity" th:field="*{countedQuantity}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="recordedBy">Recorded By</label>
+                        <input class="form-control" id="recordedBy" th:field="*{recordedBy}" placeholder="Nurse in Charge">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="notes">Notes</label>
+                        <textarea class="form-control" id="notes" th:field="*{notes}" rows="3" placeholder="Any discrepancies or remarks"></textarea>
+                    </div>
+                </div>
+                <div class="card-footer text-end">
+                    <button type="submit" class="btn btn-primary">Record Tally</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-header">Recent Tallies (14 Days)</div>
+                <div class="card-body p-0">
+                    <div th:if="${#lists.isEmpty(recentTallies)}" class="p-4 text-muted">No tallies recorded yet.</div>
+                    <div th:if="${!#lists.isEmpty(recentTallies)}" class="table-responsive">
+                        <table class="table table-striped table-hover align-middle mb-0">
+                            <thead class="table-light">
+                            <tr>
+                                <th scope="col">Date</th>
+                                <th scope="col">Item</th>
+                                <th scope="col">Location</th>
+                                <th scope="col" class="text-end">Counted</th>
+                                <th scope="col">Recorded By</th>
+                                <th scope="col">Notes</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="tally : ${recentTallies}">
+                                <td th:text="${tally.tallyDate}">2024-01-01</td>
+                                <td th:text="${tally.item.name}">Item Name</td>
+                                <td th:text="${tally.item.location != null ? tally.item.location : 'Unassigned'}">Ward</td>
+                                <td class="text-end" th:text="${tally.countedQuantity}">0</td>
+                                <td th:text="${tally.recordedBy != null ? tally.recordedBy : '-'}">Nurse</td>
+                                <td th:text="${tally.notes != null ? tally.notes : '-'}">Notes</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

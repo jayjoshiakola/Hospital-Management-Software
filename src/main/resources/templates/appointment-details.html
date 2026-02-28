@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Patient Appointment Details</title>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="select2.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+        .section-title { font-size: 1.2rem; font-weight: 600; }
+        .select2-container { width: 100% !important; }
+        .form-label { font-weight: 500; }
+        .select-action { display:flex; gap:.25rem; justify-content:flex-end; align-items:center; }
+        .select-action .btn { padding:.25rem .5rem; }
+    </style>
+</head>
+<body class="bg-light">
+<div th:replace="fragments/navbar :: navbar"></div>
+
+<div class="container my-5">
+    <div class="card p-4 shadow mb-4">
+        <div class="section-title text-primary mb-3">Patient Details</div>
+        <div class="row">
+            <div class="col-md-4 mb-2"><b>Name:</b> <span id="patientName"></span></div>
+            <div class="col-md-4 mb-2"><b>Gender:</b> <span id="patientGender"></span></div>
+            <div class="col-md-4 mb-2"><b>Age:</b> <span id="patientAge"></span></div>
+            <div class="col-md-4 mb-2"><b>Phone:</b> <span id="patientPhone"></span></div>
+            <div class="col-md-4 mb-2"><b>City:</b> <span id="patientCity"></span></div>
+        </div>
+        <hr>
+        <div class="section-title text-secondary mb-3">Appointment Details</div>
+        <div class="row">
+            <div class="col-md-3 mb-2"><b>Blood Pressure:</b> <span id="appointmentBP"></span></div>
+            <div class="col-md-3 mb-2"><b>Weight (kg):</b> <span id="appointmentWeight"></span></div>
+            <div class="col-md-3 mb-2"><b>Date:</b> <span id="appointmentDate"></span></div>
+        </div>
+    </div>
+
+    <form id="appointmentForm" class="card p-4 shadow mb-4">
+        <div class="section-title text-secondary mb-3">Clinical Details</div>
+
+        <div class="mb-3">
+            <label for="presentingSymptoms" class="form-label">Presenting Symptoms</label>
+            <select id="presentingSymptoms" name="presentingSymptoms" multiple="multiple"></select>
+        </div>
+        <div class="mb-3">
+            <label for="medicalHistoryEvents" class="form-label">History of</label>
+            <select id="medicalHistoryEvents" name="medicalHistoryEvents" multiple="multiple"></select>
+        </div>
+        <div class="mb-3">
+            <label for="familyHistoryEvents" class="form-label">Family History</label>
+            <select id="familyHistoryEvents" name="familyHistoryEvents" multiple="multiple"></select>
+        </div>
+        <div class="mb-3">
+            <label for="physicalExaminationFindings" class="form-label">Clinical Examination</label>
+            <select id="physicalExaminationFindings" name="physicalExaminationFindings" multiple="multiple"></select>
+        </div>
+        <div class="mb-3">
+            <label for="recommendedInvestigations" class="form-label">Radiological Findings</label>
+            <select id="recommendedInvestigations" name="recommendedInvestigations" multiple="multiple"></select>
+        </div>
+        <div class="mb-3">
+            <label for="diagnosisEntitys" class="form-label">Diagnosis</label>
+            <select id="diagnosisEntitys" name="diagnosisEntitys" multiple="multiple"></select>
+        </div>
+        <div class="mb-3">
+            <label for="treatmentPlans" class="form-label">Treatment Given</label>
+            <select id="treatmentPlans" name="treatmentPlans" multiple="multiple"></select>
+        </div>
+        <div class="mb-3">
+            <label for="prescribedMedications" class="form-label">Prescribed Medications</label>
+            <select id="prescribedMedications" name="prescribedMedications" multiple="multiple"></select>
+        </div>
+        <div class="mb-3">
+            <label for="followUpInstructions" class="form-label">Follow-up Instructions</label>
+            <select id="followUpInstructions" name="followUpInstructions" multiple="multiple"></select>
+        </div>
+        <div class="mb-3">
+            <label for="lifestyleAdvices" class="form-label">Advice</label>
+            <select id="lifestyleAdvices" name="lifestyleAdvices" multiple="multiple"></select>
+        </div>
+
+        <div class="d-grid mt-4">
+            <button type="button" class="btn btn-primary btn-lg" id="completeVisitBtn">
+                Complete Visit &amp; Print PDF
+            </button>
+        </div>
+    </form>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+<script src="select2.min.js"></script>
+
+<script>
+// Prevent Select2 selection when user clicks inside the action area
+function stopSelect2ActionPointerEvents(evt) {
+    try {
+        const resultRow = evt.target.closest && evt.target.closest('.select2-results__option');
+        if (!resultRow) return;
+        const actionArea = resultRow.querySelector('.select2-right');
+        if (!actionArea) return;
+        if (actionArea.contains(evt.target)) {
+            evt.preventDefault();
+            evt.stopPropagation();
+            if (evt.stopImmediatePropagation) evt.stopImmediatePropagation();
+        }
+    } catch (e) { /* ignore */ }
+}
+document.addEventListener('pointerdown', stopSelect2ActionPointerEvents, true);
+document.addEventListener('mousedown', stopSelect2ActionPointerEvents, true);
+document.addEventListener('touchstart', stopSelect2ActionPointerEvents, true);
+
+// helper to capitalize only the first letter and lowercase the rest (shared)
+function capitalizeFirstOnly(s) {
+    if (!s || !s.trim()) return s;
+    s = s.trim();
+    return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+}
+
+const m2mFields = [
+    { id: 'presentingSymptoms', entity: 'presentingsymptom' },
+    { id: 'medicalHistoryEvents', entity: 'medicalhistoryevent' },
+    { id: 'familyHistoryEvents', entity: 'familyhistoryevent' },
+    { id: 'physicalExaminationFindings', entity: 'physicalexaminationfinding' },
+    { id: 'recommendedInvestigations', entity: 'recommendedinvestigation' },
+    { id: 'diagnosisEntitys', entity: 'diagnosisentity' },
+    { id: 'treatmentPlans', entity: 'treatmentplan' },
+    { id: 'prescribedMedications', entity: 'prescribedmedication' },
+    { id: 'followUpInstructions', entity: 'followupinstruction' },
+    { id: 'lifestyleAdvices', entity: 'lifestyleadvice' },
+];
+
+// Utility: ensure an <option> with given value/text exists (no duplicates) and optionally mark selected
+function ensureOption($select, val, text, selected) {
+    val = String(val);
+    const $existing = $select.find('option').filter(function() { return String($(this).attr('value')) === val; });
+    if ($existing.length) {
+        $existing.text(text);
+        if (selected) $existing.prop('selected', true);
+    } else {
+        $select.append(new Option(text, val, selected === true, selected === true));
+    }
+}
+
+const appointmentId = new URLSearchParams(window.location.search).get('id');
+let currentAppointment = null;
+const collectSelectedIds = (fieldId) => {
+    const values = $('#' + fieldId).val();
+    return values ? values.map(v => Number(v)) : [];
+};
+
+// Delegated handlers — read data-field (stamped when dropdown opens)
+$(document).on('click', '.select2-edit-btn', function(e) {
+    e.preventDefault(); e.stopPropagation();
+    const $btn = $(e.currentTarget || this);
+    const id = $btn.data('id');
+    const entity = $btn.data('entity');
+    const field = $btn.data('field'); // stamped on open
+
+    const $select = field ? $('#' + field) : $btn.closest('.select2-container').prev('select');
+    const $opt = $select.find('option[value="' + id + '"]');
+    const text = $opt.length ? $opt.text() : $btn.closest('.select2-results__option').find('.select2-left').text().trim();
+
+    $('#lookupEditModalLabel').text('Edit item');
+    $('#lookupEditInput').val(text);
+    $('#lookupEditModal').data('entity', entity).data('field', $select.attr('id')).data('id', id);
+
+    const modal = new bootstrap.Modal(document.getElementById('lookupEditModal'));
+    modal.show();
+});
+
+$(document).on('click', '.select2-delete-btn', function(e) {
+    e.preventDefault(); e.stopPropagation();
+    const $btn = $(e.currentTarget || this);
+    const id = $btn.data('id');
+    const entity = $btn.data('entity');
+    const field = $btn.data('field');
+    const $el = field ? $('#' + field) : $btn.closest('.select2-container').prev('select');
+
+    if (!confirm('Delete selected item?')) return;
+
+    $.ajax({
+        url: `/api/${entity}/${id}`,
+        method: 'DELETE',
+        success: function () {
+            // remove option
+            $el.find('option[value="' + id + '"]').remove();
+
+            // recompute remaining selected ids
+            let remaining = ($el.val() || []).filter(v => String(v) !== String(id));
+
+            // clear and rebuild selection
+            $el.val(null).trigger('change');
+            if (remaining.length > 0) {
+                $.getJSON(`/api/${entity}/byIds?ids=${remaining.join(',')}`, function(existing) {
+                    existing.forEach(function(obj) { ensureOption($el, obj.id, obj.text, true); });
+                    $el.val(Array.from(new Set(remaining.map(String)))).trigger('change');
+                }).fail(function() {
+                    remaining.forEach(function(v) {
+                        ensureOption($el, v, v, true);
+                    });
+                    $el.val(Array.from(new Set(remaining.map(String)))).trigger('change');
+                });
+            }
+
+            // remove visible dropdown rows for this id
+            const select2Obj = $el.data('select2');
+            const $dropdown = select2Obj && select2Obj.$dropdown ? select2Obj.$dropdown : $('.select2-dropdown:last');
+            $dropdown.find('.select2-results__option').filter(function() {
+                const $btn2 = $(this).find('.select2-delete-btn, .select2-edit-btn');
+                return $btn2.length && String($btn2.data('id')) === String(id);
+            }).remove();
+
+            // rerun query if needed
+            const term = ($dropdown.find('.select2-search__field').val() || '').trim();
+            const minLen = (select2Obj && select2Obj.options && (select2Obj.options.options.minimumInputLength || 0)) || 0;
+            if (term.length >= minLen) {
+                $el.select2('trigger', 'query', { term: term });
+            }
+        },
+        error: function (xhr) {
+            alert('Failed to delete: ' + (xhr.responseJSON?.message || xhr.statusText));
+        }
+    });
+});
+
+// init function for select2 with create and action buttons
+function select2AjaxWithCreate($el, entity, selected) {
+    $el.select2({
+        placeholder: 'Search or add...',
+        minimumInputLength: 1,
+        multiple: true,
+        ajax: {
+            url: `/api/${entity}/search`,
+            dataType: 'json',
+            delay: 200,
+            data: params => ({ query: params.term }),
+            processResults: data => ({ results: data.map(obj => ({ id: obj.id, text: obj.text })) })
+        },
+        tags: true,
+        // use trimmed term for the temporary id/text so trailing spaces don't create duplicates
+        createTag: params => ({ id: (params.term || '').trim(), text: (params.term || '').trim(), newOption: true }),
+        templateResult: function(data) {
+            if (data.newOption) return $('<span>Add <strong>' + data.text + '</strong></span>');
+            if (!data.id) return data.text;
+            const safeText = $('<div>').text(data.text).html();
+            // stamp data-field inside the button for immediate availability
+            const fieldId = $el.attr('id');
+            return $(
+                `<span style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;">
+                    <span class="select2-left" style="flex:1;min-width:0;">${safeText}</span>
+                    <span class="select2-right" style="display:flex;gap:.25rem;">
+                        <button type="button" tabindex="-1" class="btn btn-outline-secondary btn-sm select2-edit-btn" data-id="${data.id}" data-entity="${entity}" data-field="${fieldId}" title="Edit"><i class="bi bi-pencil"></i></button>
+                        <button type="button" tabindex="-1" class="btn btn-outline-danger btn-sm select2-delete-btn" data-id="${data.id}" data-entity="${entity}" data-field="${fieldId}" title="Delete"><i class="bi bi-trash"></i></button>
+                    </span>
+                </span>`
+            );
+        },
+        escapeMarkup: m => m,
+        selectOnClose: false
+    });
+
+    // preselect existing values
+    if (selected && selected.length > 0) {
+        let ids = selected.map(obj => obj.id);
+        $.get(`/api/${entity}/byIds?ids=${ids.join(",")}`, function(existing) {
+            existing.forEach(function(obj) { ensureOption($el, obj.id, obj.text, true); });
+            const vals = Array.from(new Set(existing.map(o => String(o.id))));
+            $el.val(vals).trigger('change');
+        });
+    }
+
+    // handle create tag
+    $el.on('select2:select', function (e) {
+        if (e.params.data.newOption) {
+            // capture raw value (what Select2 put into the selection) and normalized text
+            const rawValueRaw = String(e.params.data.id || e.params.data.text || '');
+            const rawValue = rawValueRaw.trim();
+            const newTagText = capitalizeFirstOnly(String(e.params.data.text || '')).trim();
+
+            $.ajax({
+                url: `/api/${entity}`,
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ text: newTagText }),
+                success: function (created) {
+                    let currentVals = ($el.val() || []).map(String);
+
+                    // determine normalized created text (fallback to client-side normalized value)
+                    const createdText = String(created.text || newTagText).trim();
+                    const createdTextLower = createdText.toLowerCase();
+
+                    // remove temporary entries and any case-insensitive duplicates of created text
+                    currentVals = currentVals.filter(function(v) {
+                        if (!v) return false;
+                        const vs = String(v);
+                        const vsTrim = vs.trim();
+                        if (vs === rawValueRaw || vs === rawValue) return false;
+                        if (vsTrim.toLowerCase() === createdTextLower) return false;
+                        if (vs === String(created.id)) return false;
+                        return true;
+                    });
+
+                    // remove any leftover <option> whose value equals the raw text (trimmed or not)
+                    try {
+                        $el.find('option').filter(function() {
+                            const v = String($(this).attr('value') || '');
+                            return v === rawValueRaw || v === rawValue || v.trim() === rawValue;
+                        }).remove();
+                    } catch (e) { /* ignore */ }
+
+                    // add the created id and ensure option exists with capitalized label
+                    currentVals.push(String(created.id));
+                    ensureOption($el, created.id, capitalizeFirstOnly(createdText), true);
+
+                    // dedupe and apply
+                    currentVals = Array.from(new Set(currentVals));
+                    $el.val(currentVals).trigger('change');
+                },
+                error: function(xhr) {
+                    alert('Failed to create: ' + (xhr.responseJSON?.message || xhr.statusText));
+                }
+            });
+        }
+    });
+
+    // helper to capitalize only the first letter and lowercase the rest
+    function capitalizeFirstOnly(s) {
+        if (!s || !s.trim()) return s;
+        s = s.trim();
+        return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+    }
+
+    // when dropdown opens, stamp buttons (defensive) and prevent mousedown selection
+    $el.on('select2:open', function() {
+        const select2Obj = $el.data('select2');
+        const $dropdown = select2Obj && select2Obj.$dropdown ? select2Obj.$dropdown : $('.select2-dropdown:last');
+
+        // ensure each button has data-field set (helpful in some render cases)
+        $dropdown.find('.select2-edit-btn, .select2-delete-btn').attr('data-field', $el.attr('id'));
+
+        // defensive: prevent select2 selecting on button mousedown
+        $dropdown.off('.actions');
+        $dropdown.on('mousedown.actions', '.select2-edit-btn, .select2-delete-btn', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        });
+    });
+
+    // prevent selecting when clicking action area
+    $el.on('select2:selecting', function(e) {
+        const orig = e.params && e.params.args && e.params.args.originalEvent;
+        const target = $(orig ? orig.target : e.originalEvent && e.originalEvent.target);
+        if (target && target.closest('.select2-right').length) {
+            e.preventDefault();
+        }
+    });
+}
+
+$(document).ready(function() {
+    // load appointment
+    $.getJSON(`/api/appointments/${appointmentId}`, function(appt) {
+        currentAppointment = appt;
+        $('#patientName').text(appt.patient?.name ?? '');
+        $('#patientGender').text(appt.patient?.gender ?? '');
+        $('#patientAge').text(appt.patient?.age ?? '');
+        $('#patientPhone').text(appt.patient?.phoneNumber ?? '');
+        $('#patientCity').text(appt.patient?.city ?? '');
+        $('#appointmentBP').text(appt.bloodPressure ?? '');
+        $('#appointmentWeight').text(appt.weight ?? '');
+        $('#appointmentDate').text(appt.createdAt ? appt.createdAt.substring(0, 10) : '');
+
+        m2mFields.forEach(({ id, entity }) => {
+            select2AjaxWithCreate($('#' + id), entity, appt[id]);
+        });
+    });
+
+    // SAVE EDIT — update option, dropdown results, AND selected tags so UI reflects new text
+    $('#saveLookupBtn').off('click').on('click', function() {
+            const $modal = $('#lookupEditModal');
+            const entity = $modal.data('entity');
+            const field = $modal.data('field');
+            const id = $modal.data('id');
+            const rawText = $('#lookupEditInput').val();
+            const newText = capitalizeFirstOnly(String(rawText || ''));
+
+        if (!entity || !field || !id) {
+            alert('Missing context for edit.');
+            return;
+        }
+
+        $.ajax({
+            url: `/api/${entity}/${id}`,
+            method: 'PUT',
+            contentType: 'application/json',
+            data: JSON.stringify({ text: newText }),
+            success: function(updated) {
+                const $select = $('#' + field);
+
+                // 1) Ensure the option exists and update its text (no duplicates)
+                ensureOption($select, id, updated.text, true);
+
+                // 2) Re-fetch labels for all currently selected ids to avoid Select2 cached results showing old text
+                const selectedIds = ($select.val() || []).map(v => String(v));
+
+                const refreshAndFinish = function() {
+                    // update any visible dropdown rows
+                    const select2Obj = $select.data('select2');
+                    const $dropdown = select2Obj && select2Obj.$dropdown ? select2Obj.$dropdown : $('.select2-dropdown:last');
+                    $dropdown.find('.select2-results__option').filter(function() {
+                        const $btn2 = $(this).find('.select2-delete-btn, .select2-edit-btn');
+                        return $btn2.length && String($btn2.data('id')) === String(id);
+                    }).each(function() {
+                        $(this).find('.select2-left').text(updated.text);
+                    });
+
+                    // Re-trigger the current query so Select2 requests fresh result objects (fixes cached result issue)
+                    const term = ($dropdown.find('.select2-search__field').val() || '').trim();
+                    const minLen = (select2Obj && select2Obj.options && (select2Obj.options.options.minimumInputLength || 0)) || 0;
+                    if (term.length >= minLen) {
+                        $select.select2('trigger', 'query', { term: term });
+                    }
+
+                    // Also trigger a change so selection display updates from underlying <option> text
+                    $select.trigger('change');
+
+                    // hide modal
+                    const modalEl = document.getElementById('lookupEditModal');
+                    const modal = bootstrap.Modal.getInstance(modalEl);
+                    modal.hide();
+                };
+
+                if (selectedIds.length > 0) {
+                    // fetch labels for selected ids and rebuild options to ensure Select2 uses fresh labels
+                    $.getJSON(`/api/${entity}/byIds?ids=${selectedIds.join(',')}`, function(existing) {
+                        // ensure options exist and reflect fresh labels (avoid duplicates)
+                        existing.forEach(function(obj) { ensureOption($select, obj.id, obj.text, true); });
+
+                        // Destroy and re-initialize Select2 for this field using fresh selected options.
+                        try {
+                            $select.select2('destroy');
+                        } catch (err) { /* ignore if not initialized */ }
+                        // re-init with same helper which will preselect `existing`
+                        select2AjaxWithCreate($select, entity, existing);
+
+                        refreshAndFinish();
+                    }).fail(function() {
+                        // fallback: try to at least update the selection display
+                        try {
+                            $select.trigger('change');
+                        } catch (e) { /* ignore */ }
+                        refreshAndFinish();
+                    });
+                } else {
+                    refreshAndFinish();
+                }
+            },
+            error: function(xhr) {
+                alert('Failed to save: ' + (xhr.responseJSON?.message || xhr.statusText));
+            }
+        });
+    });
+
+    // Complete Visit & Print
+    $('#completeVisitBtn').click(function() {
+        if (!appointmentId || !currentAppointment) {
+            alert('Appointment is still loading. Please try again in a moment.');
+            return;
+        }
+
+        const payload = {
+            bloodPressure: currentAppointment.bloodPressure ?? null,
+            weight: currentAppointment.weight ?? null,
+            presentingSymptomIds: collectSelectedIds('presentingSymptoms'),
+            medicalHistoryEventIds: collectSelectedIds('medicalHistoryEvents'),
+            familyHistoryEventIds: collectSelectedIds('familyHistoryEvents'),
+            physicalExaminationFindingIds: collectSelectedIds('physicalExaminationFindings'),
+            recommendedInvestigationIds: collectSelectedIds('recommendedInvestigations'),
+            diagnosisEntityIds: collectSelectedIds('diagnosisEntitys'),
+            treatmentPlanIds: collectSelectedIds('treatmentPlans'),
+            prescribedMedicationIds: collectSelectedIds('prescribedMedications'),
+            followUpInstructionIds: collectSelectedIds('followUpInstructions'),
+            lifestyleAdviceIds: collectSelectedIds('lifestyleAdvices'),
+        };
+
+        $.ajax({
+            url: `/api/appointments/${appointmentId}/details`,
+            method: 'PUT',
+            contentType: 'application/json',
+            data: JSON.stringify(payload),
+            success: function(updated) {
+                currentAppointment = updated;
+                window.open(`/api/appointments/${appointmentId}/print`, '_blank');
+            },
+            error: function(xhr) {
+                const message = xhr.responseJSON?.message || xhr.statusText || 'Unknown error';
+                alert('Unable to save appointment details: ' + message);
+            }
+        });
+    });
+});
+</script>
+
+<!-- Edit lookup modal -->
+<div class="modal fade" id="lookupEditModal" tabindex="-1" aria-labelledby="lookupEditModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="lookupEditModalLabel">Edit item</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Text</label>
+                    <input id="lookupEditInput" type="text" class="form-control">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="saveLookupBtn">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

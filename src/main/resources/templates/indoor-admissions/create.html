@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Create Indoor Admission</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+        body { background: #f5f6fb; }
+        .card { border: none; border-radius: 1.5rem; }
+        .card-header { border-radius: 1.5rem 1.5rem 0 0; }
+        .sticky-actions { position: sticky; bottom: 0; background: inherit; padding-top: 1rem; }
+    </style>
+</head>
+<body>
+<div th:replace="fragments/navbar :: navbar"></div>
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-xl-8 col-lg-9">
+            <div class="card shadow-lg">
+                <div class="card-header bg-primary text-white py-4">
+                    <h2 id="formTitle" class="mb-0">New Indoor Admission</h2>
+                    <p class="mb-0 small">Capture admission details, pick an existing patient, or create a new record on the fly.</p>
+                </div>
+                <div class="card-body p-4 p-lg-5">
+                    <div id="formAlert" class="alert d-none" role="alert"></div>
+                    <form id="indoorAdmissionForm" novalidate>
+                        <section class="mb-4">
+                            <h5 class="fw-semibold text-secondary mb-3">Patient</h5>
+                            <div class="row g-3 align-items-end">
+                                <div class="col-md-8">
+                                    <label for="patientSearch" class="form-label">Search Patients</label>
+                                    <input type="text" class="form-control" id="patientSearch" placeholder="Type at least 2 characters...">
+                                    <div class="form-text">Matching patients update the dropdown below.</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <button type="button" class="btn btn-outline-primary w-100" data-bs-toggle="modal" data-bs-target="#newPatientModal">
+                                        <i class="bi bi-person-plus"></i> Add New Patient
+                                    </button>
+                                </div>
+                                <div class="col-12">
+                                    <label for="patientSelect" class="form-label">Select Patient <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="patientSelect" required>
+                                        <option value="" selected disabled>Select a patient</option>
+                                    </select>
+                                    <div class="invalid-feedback">Please choose a patient for this admission.</div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="mb-4">
+                            <h5 class="fw-semibold text-secondary mb-3">Admission Details</h5>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="dateOfAdmission" class="form-label">Date of Admission <span class="text-danger">*</span></label>
+                                    <input type="date" class="form-control" id="dateOfAdmission" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="timeOfAdmission" class="form-label">Time of Admission <span class="text-danger">*</span></label>
+                                    <input type="time" class="form-control" id="timeOfAdmission" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="dateOfDischarge" class="form-label">Expected Discharge Date</label>
+                                    <input type="date" class="form-control" id="dateOfDischarge">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="admissionType" class="form-label">Admission Type</label>
+                                    <input type="text" class="form-control" id="admissionType" placeholder="Emergency, Planned, ...">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="ward" class="form-label">Ward</label>
+                                    <input type="text" class="form-control" id="ward" placeholder="Ward name/number">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="roomNumber" class="form-label">Room Number</label>
+                                    <input type="text" class="form-control" id="roomNumber" placeholder="e.g. 203A">
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="bedNumber" class="form-label">Bed Number</label>
+                                    <input type="text" class="form-control" id="bedNumber" placeholder="e.g. B4">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="department" class="form-label">Department</label>
+                                    <input type="text" class="form-control" id="department" placeholder="Cardiology, Orthopedics, ...">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="modeOfArrival" class="form-label">Mode of Arrival</label>
+                                    <input type="text" class="form-control" id="modeOfArrival" placeholder="Ambulance, Walk-in, ...">
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="mb-4">
+                            <h5 class="fw-semibold text-secondary mb-3">Insurance & Guardian</h5>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="policyNumber" class="form-label">Insurance Policy Number</label>
+                                    <input type="text" class="form-control" id="policyNumber">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="advancePaymentAmount" class="form-label">Advance Payment Amount</label>
+                                    <input type="number" step="0.01" class="form-control" id="advancePaymentAmount" placeholder="0.00">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="guardianName" class="form-label">Guardian Name</label>
+                                    <input type="text" class="form-control" id="guardianName">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="guardianContactNumber" class="form-label">Guardian Contact Number</label>
+                                    <input type="tel" class="form-control" id="guardianContactNumber">
+                                </div>
+                            </div>
+                        </section>
+
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 sticky-actions pt-3">
+                            <a href="/indoor-admissions/list" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Back to List</a>
+                            <button id="submitBtn" type="submit" class="btn btn-primary btn-lg"><i class="bi bi-check-lg"></i> Create Admission</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- New Patient Modal -->
+<div class="modal fade" id="newPatientModal" tabindex="-1" aria-labelledby="newPatientModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="newPatientModalLabel">Add New Patient</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="patientModalAlert" class="alert d-none" role="alert"></div>
+                <form id="newPatientForm" novalidate>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="patientName" class="form-label">Full Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="patientName" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="patientAge" class="form-label">Age</label>
+                            <input type="number" class="form-control" id="patientAge" min="0">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="patientGender" class="form-label">Gender</label>
+                            <select id="patientGender" class="form-select">
+                                <option value="">Select</option>
+                                <option value="MALE">Male</option>
+                                <option value="FEMALE">Female</option>
+                                <option value="OTHER">Other</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="patientPhone" class="form-label">Phone Number</label>
+                            <input type="tel" class="form-control" id="patientPhone">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="patientCity" class="form-label">City</label>
+                            <input type="text" class="form-control" id="patientCity">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="patientAddress" class="form-label">Address</label>
+                            <input type="text" class="form-control" id="patientAddress">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="patientDob" class="form-label">Date of Birth</label>
+                            <input type="date" class="form-control" id="patientDob">
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="savePatientBtn"><i class="bi bi-save"></i> Save Patient</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const patientSelect = document.getElementById('patientSelect');
+        const patientSearch = document.getElementById('patientSearch');
+        const formAlert = document.getElementById('formAlert');
+        const modalAlert = document.getElementById('patientModalAlert');
+        const newPatientModalEl = document.getElementById('newPatientModal');
+        const newPatientForm = document.getElementById('newPatientForm');
+        const bootstrapModal = new bootstrap.Modal(newPatientModalEl);
+        const formTitle = document.getElementById('formTitle');
+        const submitBtn = document.getElementById('submitBtn');
+        const params = new URLSearchParams(window.location.search);
+        const editingAdmissionId = params.get('id');
+        let editingAdmission = null;
+
+        const showAlert = (element, message, type = 'info') => {
+            element.textContent = message;
+            element.className = `alert alert-${type}`;
+            element.classList.remove('d-none');
+        };
+
+        const hideAlert = (element) => {
+            element.classList.add('d-none');
+        };
+
+        const populatePatients = (patients, options = {}) => {
+            const { selectedId = null, selectedPatient = null } = options;
+            const desiredSelection = selectedId ?? selectedPatient?.id ?? patientSelect.value;
+            const seenIds = new Set();
+
+            patientSelect.innerHTML = '<option value="" disabled selected>Select a patient</option>';
+            patients.forEach(p => {
+                seenIds.add(String(p.id));
+                const option = document.createElement('option');
+                option.value = p.id;
+                option.textContent = `${p.name ?? 'Unnamed'} (${p.gender ?? 'NA'}, ID: ${p.id})`;
+                patientSelect.appendChild(option);
+            });
+
+            if (selectedPatient && selectedPatient.id != null && !seenIds.has(String(selectedPatient.id))) {
+                const option = document.createElement('option');
+                option.value = selectedPatient.id;
+                option.textContent = `${selectedPatient.name ?? 'Unnamed'} (${selectedPatient.gender ?? 'NA'}, ID: ${selectedPatient.id})`;
+                patientSelect.appendChild(option);
+            }
+
+            if (desiredSelection != null) {
+                patientSelect.value = String(desiredSelection);
+            }
+        };
+
+        const fetchPatients = (query = '', selectedPatient = null) => {
+            const searchParams = new URLSearchParams({ size: 25 });
+            if (query && query.trim().length >= 2) {
+                searchParams.set('search', query.trim());
+            }
+
+            return fetch(`/api/patients?${searchParams.toString()}`)
+                .then(resp => {
+                    if (!resp.ok) {
+                        throw new Error('Failed to load patients');
+                    }
+                    return resp.json();
+                })
+                .then(data => {
+                    populatePatients(data.content || [], {
+                        selectedPatient,
+                        selectedId: selectedPatient?.id
+                    });
+                })
+                .catch(err => {
+                    showAlert(formAlert, 'Unable to load patients. Please refresh and try again.', 'danger');
+                    if (selectedPatient && selectedPatient.id != null) {
+                        populatePatients([], { selectedPatient });
+                    }
+                });
+        };
+
+        const collectAdmissionPayload = () => {
+            const patientId = patientSelect.value;
+            if (!patientId) {
+                patientSelect.classList.add('is-invalid');
+                throw new Error('Patient is required');
+            }
+            const dateOfAdmission = document.getElementById('dateOfAdmission').value;
+            const timeOfAdmission = document.getElementById('timeOfAdmission').value;
+            if (!dateOfAdmission || !timeOfAdmission) {
+                throw new Error('Admission date and time are required');
+            }
+            const advanceValue = document.getElementById('advancePaymentAmount').value;
+            return {
+                patientId: Number(patientId),
+                dateOfAdmission,
+                timeOfAdmission,
+                dateOfDischarge: document.getElementById('dateOfDischarge').value || null,
+                ward: document.getElementById('ward').value || null,
+                roomNumber: document.getElementById('roomNumber').value || null,
+                bedNumber: document.getElementById('bedNumber').value || null,
+                admissionType: document.getElementById('admissionType').value || null,
+                department: document.getElementById('department').value || null,
+                policyNumber: document.getElementById('policyNumber').value || null,
+                advancePaymentAmount: advanceValue !== '' ? Number(advanceValue) : null,
+                guardianName: document.getElementById('guardianName').value || null,
+                guardianContactNumber: document.getElementById('guardianContactNumber').value || null,
+                modeOfArrival: document.getElementById('modeOfArrival').value || null
+            };
+        };
+
+        const resetPatientModal = () => {
+            hideAlert(modalAlert);
+            newPatientForm.reset();
+        };
+
+        const populateAdmissionForm = (admission) => {
+            editingAdmission = admission;
+            const patientSummary = admission.patient || null;
+
+            document.getElementById('dateOfAdmission').value = admission.dateOfAdmission || '';
+            document.getElementById('timeOfAdmission').value = admission.timeOfAdmission ? admission.timeOfAdmission.substring(0, 5) : '';
+            document.getElementById('dateOfDischarge').value = admission.dateOfDischarge || '';
+            document.getElementById('ward').value = admission.ward || '';
+            document.getElementById('roomNumber').value = admission.roomNumber || '';
+            document.getElementById('bedNumber').value = admission.bedNumber || '';
+            document.getElementById('admissionType').value = admission.admissionType || '';
+            document.getElementById('department').value = admission.department || '';
+            document.getElementById('modeOfArrival').value = admission.modeOfArrival || '';
+            document.getElementById('policyNumber').value = admission.policyNumber || '';
+            document.getElementById('advancePaymentAmount').value = admission.advancePaymentAmount ?? '';
+            document.getElementById('guardianName').value = admission.guardianName || '';
+            document.getElementById('guardianContactNumber').value = admission.guardianContactNumber || '';
+
+            fetchPatients('', patientSummary).then(() => {
+                if (patientSummary?.id != null) {
+                    patientSelect.value = String(patientSummary.id);
+                }
+            });
+        };
+
+        const loadAdmissionForEdit = () => {
+            if (!editingAdmissionId) {
+                fetchPatients();
+                return;
+            }
+
+            formTitle.textContent = 'Edit Indoor Admission';
+            submitBtn.innerHTML = '<i class="bi bi-check-lg"></i> Save Admission';
+
+            fetch(`/api/indoor-admissions/${editingAdmissionId}`)
+                .then(resp => {
+                    if (!resp.ok) {
+                        throw new Error('Unable to load indoor admission for editing.');
+                    }
+                    return resp.json();
+                })
+                .then(data => {
+                    populateAdmissionForm(data);
+                })
+                .catch(err => {
+                    showAlert(formAlert, err.message || 'Failed to load indoor admission.', 'danger');
+                    fetchPatients();
+                });
+        };
+
+        patientSearch.addEventListener('input', (event) => {
+            const value = event.target.value;
+            if (!value || value.trim().length === 0) {
+                fetchPatients(editingAdmission?.patient || undefined);
+                return;
+            }
+            if (value.trim().length < 2) {
+                return;
+            }
+            fetchPatients(value);
+        });
+
+        patientSelect.addEventListener('change', () => {
+            patientSelect.classList.remove('is-invalid');
+        });
+
+        document.getElementById('indoorAdmissionForm').addEventListener('submit', (event) => {
+            event.preventDefault();
+            hideAlert(formAlert);
+            try {
+                const payload = collectAdmissionPayload();
+                const requestConfig = {
+                    method: editingAdmissionId ? 'PUT' : 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                };
+                const targetUrl = editingAdmissionId ? `/api/indoor-admissions/${editingAdmissionId}` : '/api/indoor-admissions';
+
+                fetch(targetUrl, requestConfig)
+                    .then(resp => {
+                        if (!resp.ok) {
+                            return resp.json().catch(() => ({})).then(body => {
+                                throw new Error(body.message || 'Failed to save indoor admission');
+                            });
+                        }
+                        return resp.json();
+                    })
+                    .then(() => {
+                        const redirectTarget = editingAdmissionId ? `/indoor-admissions/${editingAdmissionId}` : '/indoor-admissions/list';
+                        showAlert(formAlert, `Indoor admission ${editingAdmissionId ? 'updated' : 'created'} successfully. Redirecting...`, 'success');
+                        setTimeout(() => {
+                            window.location.href = redirectTarget;
+                        }, 1200);
+                    })
+                    .catch(err => {
+                        showAlert(formAlert, err.message || 'Failed to save indoor admission', 'danger');
+                    });
+            } catch (err) {
+                showAlert(formAlert, err.message, 'danger');
+            }
+        });
+
+        document.getElementById('savePatientBtn').addEventListener('click', () => {
+            hideAlert(modalAlert);
+            const name = document.getElementById('patientName').value.trim();
+            if (!name) {
+                showAlert(modalAlert, 'Patient name is required.', 'warning');
+                return;
+            }
+            const payload = {
+                name,
+                age: document.getElementById('patientAge').value ? Number(document.getElementById('patientAge').value) : null,
+                gender: document.getElementById('patientGender').value || null,
+                phoneNumber: document.getElementById('patientPhone').value || null,
+                city: document.getElementById('patientCity').value || null,
+                address: document.getElementById('patientAddress').value || null,
+                dateOfBirth: document.getElementById('patientDob').value || null,
+                deleted: false
+            };
+
+            fetch('/api/patients', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            })
+                .then(resp => {
+                    if (!resp.ok) {
+                        return resp.json().catch(() => ({})).then(body => {
+                            throw new Error(body.message || 'Failed to create patient');
+                        });
+                    }
+                    return resp.json();
+                })
+                .then(patient => {
+                    resetPatientModal();
+                    bootstrapModal.hide();
+                    fetchPatients('', patient).then(() => {
+                        patientSelect.value = String(patient.id);
+                        showAlert(formAlert, `Patient ${patient.name || ''} created and selected.`, 'success');
+                    });
+                })
+                .catch(err => {
+                    showAlert(modalAlert, err.message || 'Failed to create patient.', 'danger');
+                });
+        });
+
+        newPatientModalEl.addEventListener('hidden.bs.modal', resetPatientModal);
+
+        // If creating a new admission (not editing), prefill date and time with current local values
+        const setDefaultAdmissionDateTime = () => {
+            try {
+                if (editingAdmissionId) return; // don't overwrite when editing
+                const now = new Date();
+                const pad = (n) => String(n).padStart(2, '0');
+                const localDate = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+                const localTime = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+                const dateInput = document.getElementById('dateOfAdmission');
+                const timeInput = document.getElementById('timeOfAdmission');
+                if (dateInput && !dateInput.value) dateInput.value = localDate;
+                if (timeInput && !timeInput.value) timeInput.value = localTime;
+            } catch (e) {
+                // noop — if anything goes wrong, inputs remain empty and validation will catch it
+                console.error('Failed to set default admission date/time', e);
+            }
+        };
+
+        setDefaultAdmissionDateTime();
+        loadAdmissionForEdit();
+    });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

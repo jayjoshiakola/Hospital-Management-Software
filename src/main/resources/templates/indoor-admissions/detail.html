@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Indoor Admission Details</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+        body { background: #f5f7fb; }
+        .summary-card { border-radius: 1.25rem; }
+        .section-title { font-size: 1.1rem; font-weight: 600; }
+        .select2-container { width: 100% !important; }
+        .table-row-link { cursor: pointer; }
+    </style>
+</head>
+<body>
+<div th:replace="fragments/navbar :: navbar"></div>
+<div class="container py-5">
+    <div class="mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <h1 class="text-primary mb-1">Indoor Admission Details</h1>
+            <p class="text-muted mb-0">Review patient information and update admission outcomes.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/indoor-admissions/list" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Back to List</a>
+            <a id="editBaseInfo" href="#" class="btn btn-outline-primary d-none"><i class="bi bi-pencil-square"></i> Edit Admission</a>
+            <a id="downloadDischargeCard" href="#" class="btn btn-success d-none" target="_blank"><i class="bi bi-file-earmark-pdf"></i> Discharge Card</a>
+        </div>
+    </div>
+
+    <div id="detailAlert" class="alert d-none" role="alert"></div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="card shadow summary-card h-100">
+                <div class="card-body">
+                    <h5 class="section-title text-secondary mb-3">Patient</h5>
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">Name</dt>
+                        <dd class="col-sm-8" id="patientName">—</dd>
+                        <dt class="col-sm-4">Gender</dt>
+                        <dd class="col-sm-8" id="patientGender">—</dd>
+                        <dt class="col-sm-4">Age</dt>
+                        <dd class="col-sm-8" id="patientAge">—</dd>
+                        <dt class="col-sm-4">Phone</dt>
+                        <dd class="col-sm-8" id="patientPhone">—</dd>
+                        <dt class="col-sm-4">City</dt>
+                        <dd class="col-sm-8" id="patientCity">—</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card shadow summary-card h-100">
+                <div class="card-body">
+                    <h5 class="section-title text-secondary mb-3">Admission</h5>
+                    <dl class="row mb-0">
+                        <dt class="col-sm-5">Admission Date</dt>
+                        <dd class="col-sm-7" id="admissionDate">—</dd>
+                        <dt class="col-sm-5">Admission Time</dt>
+                        <dd class="col-sm-7" id="admissionTime">—</dd>
+                        <dt class="col-sm-5">Discharge Date</dt>
+                        <dd class="col-sm-7" id="dischargeDate">—</dd>
+                        <dt class="col-sm-5">Ward / Room / Bed</dt>
+                        <dd class="col-sm-7" id="wardRoomBed">—</dd>
+                        <dt class="col-sm-5">Admission Type</dt>
+                        <dd class="col-sm-7" id="admissionType">—</dd>
+                        <dt class="col-sm-5">Department</dt>
+                        <dd class="col-sm-7" id="department">—</dd>
+                        <dt class="col-sm-5">Mode of Arrival</dt>
+                        <dd class="col-sm-7" id="modeOfArrival">—</dd>
+                        <dt class="col-sm-5">Policy Number</dt>
+                        <dd class="col-sm-7" id="policyNumber">—</dd>
+                        <dt class="col-sm-5">Advance Payment</dt>
+                        <dd class="col-sm-7" id="advancePayment">—</dd>
+                        <dt class="col-sm-5">Guardian</dt>
+                        <dd class="col-sm-7" id="guardian">—</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-lg">
+        <div class="card-body p-4 p-lg-5">
+            <h3 class="section-title text-secondary mb-4">Clinical Outcomes</h3>
+            <form id="admissionDetailsForm">
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <label for="admissionDateInput" class="form-label">Admission Date</label>
+                        <input id="admissionDateInput" name="dateOfAdmission" type="date" class="form-control mb-3" />
+
+                        <label for="conditionAtAdmissionSelect" class="form-label">Condition at Admission</label>
+                        <select id="conditionAtAdmissionSelect" name="conditionAtAdmissions" multiple="multiple"></select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="dischargeDateInput" class="form-label">Date of Discharge</label>
+                        <input id="dischargeDateInput" name="dateOfDischarge" type="date" class="form-control mb-3" />
+
+                        <label for="conditionAtDischargeSelect" class="form-label">Condition at Discharge</label>
+                        <select id="conditionAtDischargeSelect" name="conditionAtDischarges" multiple="multiple"></select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="treatmentGivenSelect" class="form-label">Treatments Given</label>
+                        <select id="treatmentGivenSelect" name="treatmentGivens" multiple="multiple"></select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="investigationDoneSelect" class="form-label">Investigations Done</label>
+                        <select id="investigationDoneSelect" name="investigationDones" multiple="multiple"></select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="operationNoteSelect" class="form-label">Operation Notes</label>
+                        <select id="operationNoteSelect" name="operationNotes" multiple="multiple"></select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="treatmentAtDischargeSelect" class="form-label">Treatment at Discharge</label>
+                        <select id="treatmentAtDischargeSelect" name="treatmentAtDischarges" multiple="multiple"></select>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between flex-wrap gap-3 mt-5">
+                    <a href="/indoor-admissions/list" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Cancel</a>
+                    <button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-save"></i> Save Outcomes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script>
+    const admissionId = window.location.pathname.split('/').pop();
+    const alertBox = document.getElementById('detailAlert');
+
+    const showAlert = (message, type = 'info') => {
+        alertBox.textContent = message;
+        alertBox.className = `alert alert-${type}`;
+        alertBox.classList.remove('d-none');
+    };
+
+    const hideAlert = () => {
+        alertBox.classList.add('d-none');
+    };
+
+    const formatDate = (value) => {
+        if (!value) return '—';
+        try {
+            const parts = value.split('-');
+            if (parts.length === 3) {
+                const date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+                return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+            }
+        } catch (err) {
+            // ignore
+        }
+        return value;
+    };
+
+    const formatTime = (value) => {
+        if (!value) return '—';
+        return value.length > 5 ? value.substring(0, 5) : value;
+    };
+
+    const formatMoney = (value) => {
+        if (value === null || value === undefined) return '—';
+        const num = Number(value);
+        if (Number.isNaN(num)) return value;
+        return num.toLocaleString(undefined, { style: 'currency', currency: 'INR', minimumFractionDigits: 2 });
+    };
+
+    const fillSummary = (admission) => {
+        const patient = admission.patient || {};
+        document.getElementById('patientName').textContent = patient.name || '—';
+        document.getElementById('patientGender').textContent = patient.gender || '—';
+        document.getElementById('patientAge').textContent = patient.age != null ? patient.age : '—';
+        document.getElementById('patientPhone').textContent = patient.phoneNumber || '—';
+        document.getElementById('patientCity').textContent = patient.city || '—';
+
+        document.getElementById('admissionDate').textContent = formatDate(admission.dateOfAdmission);
+        document.getElementById('admissionTime').textContent = formatTime(admission.timeOfAdmission);
+        document.getElementById('dischargeDate').textContent = formatDate(admission.dateOfDischarge);
+        const wardBits = [admission.ward, admission.roomNumber, admission.bedNumber].filter(Boolean);
+        document.getElementById('wardRoomBed').textContent = wardBits.length ? wardBits.join(' / ') : '—';
+        document.getElementById('admissionType').textContent = admission.admissionType || '—';
+        document.getElementById('department').textContent = admission.department || '—';
+        document.getElementById('modeOfArrival').textContent = admission.modeOfArrival || '—';
+        document.getElementById('policyNumber').textContent = admission.policyNumber || '—';
+        document.getElementById('advancePayment').textContent = formatMoney(admission.advancePaymentAmount);
+        const guardianBits = [admission.guardianName, admission.guardianContactNumber].filter(Boolean);
+        document.getElementById('guardian').textContent = guardianBits.length ? guardianBits.join(' / ') : '—';
+
+        const editLink = document.getElementById('editBaseInfo');
+        if (editLink) {
+            editLink.href = `/indoor-admissions/create?id=${admission.id}`;
+            editLink.classList.remove('d-none');
+        }
+
+        const dischargeLink = document.getElementById('downloadDischargeCard');
+        if (dischargeLink) {
+            dischargeLink.href = `/api/indoor-admissions/${admission.id}/discharge-card`;
+            dischargeLink.classList.remove('d-none');
+        }
+
+        // populate date inputs if present
+        const admInput = document.getElementById('admissionDateInput');
+        const disInput = document.getElementById('dischargeDateInput');
+        if (admInput) admInput.value = admission.dateOfAdmission || '';
+        if (disInput) disInput.value = admission.dateOfDischarge || '';
+    };
+
+    const selectConfigs = [
+        { id: 'conditionAtAdmissionSelect', entity: 'conditionatadmission', preloadedKey: 'conditionAtAdmissions', requestKey: 'conditionAtAdmissionIds' },
+        { id: 'conditionAtDischargeSelect', entity: 'conditionatdischarge', preloadedKey: 'conditionAtDischarges', requestKey: 'conditionAtDischargeIds' },
+        { id: 'treatmentGivenSelect', entity: 'treatmentgiven', preloadedKey: 'treatmentGivens', requestKey: 'treatmentGivenIds' },
+        { id: 'operationNoteSelect', entity: 'operationnote', preloadedKey: 'operationNotes', requestKey: 'operationNoteIds' },
+        { id: 'investigationDoneSelect', entity: 'investigationdone', preloadedKey: 'investigationDones', requestKey: 'investigationDoneIds' },
+        { id: 'treatmentAtDischargeSelect', entity: 'treatmentatdischarge', preloadedKey: 'treatmentAtDischarges', requestKey: 'treatmentAtDischargeIds' }
+    ];
+
+    // Prevent unintended selection when clicking action buttons inside results
+    function stopSelect2ActionPointerEvents(evt) {
+        try {
+            const row = evt.target.closest && evt.target.closest('.select2-results__option');
+            if (!row) return;
+            const actionArea = row.querySelector('.select2-right');
+            if (actionArea && actionArea.contains(evt.target)) {
+                evt.preventDefault();
+                evt.stopPropagation();
+                if (evt.stopImmediatePropagation) evt.stopImmediatePropagation();
+            }
+        } catch (e) { /* ignore */ }
+    }
+    document.addEventListener('pointerdown', stopSelect2ActionPointerEvents, true);
+    document.addEventListener('mousedown', stopSelect2ActionPointerEvents, true);
+    document.addEventListener('touchstart', stopSelect2ActionPointerEvents, true);
+
+    // Ensure option exists / update text, avoid duplicates
+    function ensureOption($select, val, text, selected) {
+        val = String(val);
+        const $existing = $select.find('option').filter(function(){ return String($(this).attr('value')) === val; });
+        if ($existing.length) {
+            $existing.text(text);
+            if (selected) $existing.prop('selected', true);
+        } else {
+            $select.append(new Option(text, val, !!selected, !!selected));
+        }
+    }
+
+    // helper to capitalize only the first letter and lowercase the rest
+    function capitalizeFirstOnly(s) {
+        if (!s || !s.trim()) return s;
+        s = s.trim();
+        return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+    }
+
+    function initSelect($el, entity, selectedItems) {
+        $el.select2({
+            placeholder: 'Search or add...',
+            minimumInputLength: 1,
+            multiple: true,
+            ajax: {
+                url: `/api/${entity}/search`,
+                dataType: 'json',
+                delay: 200,
+                data: params => ({ query: params.term }),
+                processResults: data => ({ results: data.map(item => ({ id: item.id, text: item.text })) })
+            },
+            tags: true,
+            // use trimmed term to prevent trailing-space duplicates
+            createTag: params => ({ id: (params.term || '').trim(), text: (params.term || '').trim(), newOption: true }),
+            templateResult: function(data) {
+                if (data.newOption) return $('<span>Add <strong>' + data.text + '</strong></span>');
+                if (!data.id) return data.text;
+                const safeText = $('<div>').text(data.text).html();
+                const fieldId = $el.attr('id');
+                return $(
+                    `<span style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;">
+                        <span class="select2-left" style="flex:1;min-width:0;">${safeText}</span>
+                        <span class="select2-right" style="display:flex;gap:.25rem;">
+                            <button type="button" tabindex="-1" class="btn btn-outline-secondary btn-sm select2-edit-btn" data-id="${data.id}" data-entity="${entity}" data-field="${fieldId}" title="Edit"><i class="bi bi-pencil"></i></button>
+                            <button type="button" tabindex="-1" class="btn btn-outline-danger btn-sm select2-delete-btn" data-id="${data.id}" data-entity="${entity}" data-field="${fieldId}" title="Delete"><i class="bi bi-trash"></i></button>
+                        </span>
+                    </span>`
+                );
+            },
+            escapeMarkup: m => m,
+            selectOnClose: false
+        });
+
+        // Preselect existing items
+        if (selectedItems && selectedItems.length) {
+            const ids = selectedItems.map(item => item.id);
+            $.get(`/api/${entity}/byIds?ids=${ids.join(',')}`, existing => {
+                existing.forEach(item => ensureOption($el, item.id, item.text, true));
+                $el.val(Array.from(new Set(existing.map(x => String(x.id))))).trigger('change');
+            });
+        }
+
+        // Tag create flow
+        $el.on('select2:select', e => {
+            if (e.params.data.newOption) {
+                // capture raw value that Select2 temporarily inserted and normalize text
+                const rawValueRaw = String(e.params.data.id || e.params.data.text || '');
+                const rawValue = rawValueRaw.trim();
+                const newTagText = capitalizeFirstOnly(String(e.params.data.text || '')).trim();
+
+                $.ajax({
+                    url: `/api/${entity}`,
+                    method: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ text: newTagText }),
+                    success: created => {
+                        let currentVals = ($el.val() || []).map(String);
+
+                        // normalized created text (fallback to client-side normalized value)
+                        const createdText = String(created.text || newTagText).trim();
+                        const createdTextLower = createdText.toLowerCase();
+
+                        // filter out the temporary raw entry and any case-insensitive duplicates of created text
+                        currentVals = currentVals.filter(function(v) {
+                            if (!v) return false;
+                            const vs = String(v);
+                            const vsTrim = vs.trim();
+                            if (vs === rawValueRaw || vs === rawValue) return false;
+                            if (vsTrim.toLowerCase() === createdTextLower) return false;
+                            if (vs === String(created.id)) return false;
+                            return true;
+                        });
+
+                        // remove any leftover <option> whose value equals the raw text (trimmed or not)
+                        try {
+                            $el.find('option').filter(function() {
+                                const v = String($(this).attr('value') || '');
+                                return v === rawValueRaw || v === rawValue || v.trim() === rawValue;
+                            }).remove();
+                        } catch (ex) { /* ignore */ }
+
+                        // add the created id and ensure option exists with capitalized label
+                        currentVals.push(String(created.id));
+                        ensureOption($el, created.id, capitalizeFirstOnly(createdText), true);
+
+                        $el.val(Array.from(new Set(currentVals))).trigger('change');
+                    },
+                    error: xhr => alert('Failed to create: ' + (xhr.responseJSON?.message || xhr.statusText))
+                });
+            }
+        });
+
+        // Stamp buttons defensively on open & prevent mousedown selecting
+        $el.on('select2:open', function() {
+            const select2Obj = $el.data('select2');
+            const $dropdown = select2Obj && select2Obj.$dropdown ? select2Obj.$dropdown : $('.select2-dropdown:last');
+            $dropdown.find('.select2-edit-btn, .select2-delete-btn').attr('data-field', $el.attr('id'));
+            $dropdown.off('.actions').on('mousedown.actions', '.select2-edit-btn, .select2-delete-btn', function(ev){
+                ev.preventDefault(); ev.stopPropagation();
+            });
+        });
+    }
+
+    // Delegated edit
+    $(document).on('click', '.select2-edit-btn', function(e){
+        e.preventDefault(); e.stopPropagation();
+        const $btn = $(this);
+        const id = $btn.data('id');
+        const entity = $btn.data('entity');
+        const field = $btn.data('field');
+        const $select = field ? $('#' + field) : $btn.closest('.select2-container').prev('select');
+        const $opt = $select.find('option[value="' + id + '"]');
+        const text = $opt.length ? $opt.text() : $btn.closest('.select2-results__option').find('.select2-left').text().trim();
+        $('#lookupEditModalLabel').text('Edit item');
+        $('#lookupEditInput').val(text);
+        $('#lookupEditModal').data('entity', entity).data('field', field).data('id', id);
+        new bootstrap.Modal(document.getElementById('lookupEditModal')).show();
+    });
+
+    // Delegated delete
+    $(document).on('click', '.select2-delete-btn', function(e){
+        e.preventDefault(); e.stopPropagation();
+        const $btn = $(this);
+        const id = $btn.data('id');
+        const entity = $btn.data('entity');
+        const field = $btn.data('field');
+        const $select = field ? $('#' + field) : $btn.closest('.select2-container').prev('select');
+        if (!confirm('Delete selected item?')) return;
+        $.ajax({
+            url: `/api/${entity}/${id}`,
+            method: 'DELETE',
+            success: function(){
+                $select.find('option[value="' + id + '"]').remove();
+                let remaining = ($select.val() || []).filter(v => String(v) !== String(id));
+                $select.val(null).trigger('change');
+                if (remaining.length) {
+                    $.getJSON(`/api/${entity}/byIds?ids=${remaining.join(',')}`, existing => {
+                        existing.forEach(obj => ensureOption($select, obj.id, obj.text, true));
+                        $select.val(Array.from(new Set(remaining.map(String)))).trigger('change');
+                    }).fail(() => {
+                        remaining.forEach(v => ensureOption($select, v, v, true));
+                        $select.val(Array.from(new Set(remaining.map(String)))).trigger('change');
+                    });
+                }
+                const select2Obj = $select.data('select2');
+                const $dropdown = select2Obj && select2Obj.$dropdown ? select2Obj.$dropdown : $('.select2-dropdown:last');
+                $dropdown.find('.select2-results__option').filter(function(){
+                    const $b = $(this).find('.select2-delete-btn, .select2-edit-btn');
+                    return $b.length && String($b.data('id')) === String(id);
+                }).remove();
+            },
+            error: xhr => alert('Failed to delete: ' + (xhr.responseJSON?.message || xhr.statusText))
+        });
+    });
+
+    // Save edit
+    $(document).on('click', '#saveLookupBtn', function(){
+        const $modal = $('#lookupEditModal');
+        const entity = $modal.data('entity');
+        const field = $modal.data('field');
+        const id = $modal.data('id');
+        const newText = $('#lookupEditInput').val();
+        if (!entity || !field || !id) { alert('Missing context for edit.'); return; }
+        const $select = $('#' + field);
+        $.ajax({
+            url: `/api/${entity}/${id}`,
+            method: 'PUT',
+            contentType: 'application/json',
+            data: JSON.stringify({ text: newText }),
+            success: updated => {
+                ensureOption($select, id, updated.text, true);
+                const selectedIds = ($select.val() || []).map(String);
+                const refresh = () => {
+                    try { $select.trigger('change'); } catch(e){}
+                    const select2Obj = $select.data('select2');
+                    const $dropdown = select2Obj && select2Obj.$dropdown ? select2Obj.$dropdown : $('.select2-dropdown:last');
+                    $dropdown.find('.select2-results__option').filter(function(){
+                        const $b = $(this).find('.select2-delete-btn, .select2-edit-btn');
+                        return $b.length && String($b.data('id')) === String(id);
+                    }).each(function(){ $(this).find('.select2-left').text(updated.text); });
+                    const modalEl = document.getElementById('lookupEditModal');
+                    bootstrap.Modal.getInstance(modalEl).hide();
+                };
+                if (selectedIds.length) {
+                    $.getJSON(`/api/${entity}/byIds?ids=${selectedIds.join(',')}`, existing => {
+                        existing.forEach(obj => ensureOption($select, obj.id, obj.text, true));
+                        try { $select.select2('destroy'); } catch(e){}
+                        initSelect($select, entity, existing);
+                        refresh();
+                    }).fail(() => refresh());
+                } else {
+                    refresh();
+                }
+            },
+            error: xhr => alert('Failed to save: ' + (xhr.responseJSON?.message || xhr.statusText))
+        });
+    });
+
+    const collectPayload = () => {
+        const payload = {};
+        selectConfigs.forEach(({ id, requestKey }) => {
+            const values = $(`#${id}`).val();
+            payload[requestKey] = values ? values.map(v => Number(v)) : [];
+        });
+        // include date fields if present
+        const adm = document.getElementById('admissionDateInput');
+        const dis = document.getElementById('dischargeDateInput');
+        if (adm) payload.dateOfAdmission = adm.value || null;
+        if (dis) payload.dateOfDischarge = dis.value || null;
+        return payload;
+    };
+
+    const loadAdmission = () => {
+        hideAlert();
+        fetch(`/api/indoor-admissions/${admissionId}`)
+            .then(resp => {
+                if (!resp.ok) {
+                    throw new Error('Failed to load indoor admission');
+                }
+                return resp.json();
+            })
+            .then(data => {
+                fillSummary(data);
+                selectConfigs.forEach(({ id, entity, preloadedKey }) => {
+                    initSelect($(`#${id}`), entity, data[preloadedKey] || []);
+                });
+            })
+            .catch(err => {
+                showAlert(err.message || 'Unable to load admission details', 'danger');
+            });
+    };
+
+    $(document).ready(function() {
+        if (!admissionId) {
+            showAlert('Invalid admission id in URL.', 'danger');
+            return;
+        }
+
+        loadAdmission();
+
+        $('#admissionDetailsForm').on('submit', function(event) {
+            event.preventDefault();
+            hideAlert();
+            const payload = collectPayload();
+            fetch(`/api/indoor-admissions/${admissionId}/details`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+                .then(resp => {
+                    if (!resp.ok) {
+                        return resp.json().catch(() => ({})).then(body => {
+                            throw new Error(body.message || 'Failed to update admission details');
+                        });
+                    }
+                    return resp.json();
+                })
+                .then(updated => {
+                    showAlert('Admission details saved successfully.', 'success');
+                    setTimeout(() => hideAlert(), 2000);
+                })
+                .catch(err => {
+                    showAlert(err.message || 'Failed to update admission details', 'danger');
+                });
+        });
+    });
+</script>
+</body>
+<!-- Edit lookup modal (shared for inline edit) -->
+<div class="modal fade" id="lookupEditModal" tabindex="-1" aria-labelledby="lookupEditModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="lookupEditModalLabel">Edit item</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Text</label>
+                    <input id="lookupEditInput" type="text" class="form-control" />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="saveLookupBtn">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+</html>

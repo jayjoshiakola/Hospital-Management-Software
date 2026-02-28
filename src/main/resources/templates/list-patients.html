@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Patient List</title>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Bootstrap 5.3 CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+        .table-hover tbody tr:hover {
+            background-color: #f5faff;
+            cursor: pointer;
+        }
+        .search-bar {
+            max-width: 350px;
+        }
+        .rounded-card {
+            border-radius: 1.25rem;
+        }
+    </style>
+</head>
+<body class="bg-light">
+<div th:replace="fragments/navbar :: navbar"></div>
+<div class="container mt-5">
+    <div class="card shadow rounded-card border-0">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+                <h2 class="text-primary mb-0">Patient List</h2>
+                <a href="/patients/create" class="btn btn-success btn-lg rounded-4 shadow">+ Add Patient</a>
+            </div>
+            <div class="mb-3">
+                <input id="searchInput" type="text" class="form-control search-bar" placeholder="Search by name, city, or phone...">
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle" id="patientsTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Name</th>
+                            <th>Date of Birth</th>
+                            <th>Age</th>
+                            <th>Gender</th>
+                            <th>City</th>
+                            <th>Phone</th>
+                        </tr>
+                    </thead>
+                    <tbody id="patientsTbody">
+                        <!-- Table rows will be injected here -->
+                    </tbody>
+                </table>
+            </div>
+            <div id="paginationWrapper" class="d-flex justify-content-between align-items-center mt-4 flex-wrap gap-2" style="display: none;">
+                <span id="paginationSummary" class="text-muted small mb-0"></span>
+                <ul class="pagination mb-0" id="paginationControls"></ul>
+            </div>
+            <div id="noResults" class="alert alert-info text-center mt-4" style="display: none;">
+                No patients found.
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentPage = 0;
+let pageSize = 10;
+let currentSearch = '';
+
+function renderTable(patients) {
+    const tbody = document.getElementById('patientsTbody');
+    const noResults = document.getElementById('noResults');
+    tbody.innerHTML = '';
+
+    if (!patients || patients.length === 0) {
+        noResults.innerText = 'No patients found.';
+        noResults.style.display = 'block';
+        return;
+    }
+
+    noResults.style.display = 'none';
+
+    patients.forEach(patient => {
+        const row = document.createElement('tr');
+        row.classList.add('clickable-row');
+        row.style.cursor = 'pointer';
+        row.onclick = () => {
+            window.location.href = `/patient-details?id=${patient.id}`;
+        };
+        row.innerHTML = `
+            <td>${patient.name || ''}</td>
+            <td>${patient.dateOfBirth || ''}</td>
+            <td>${patient.age ?? ''}</td>
+            <td>${patient.gender || ''}</td>
+            <td>${patient.city || ''}</td>
+            <td>${patient.phoneNumber || ''}</td>
+        `;
+        tbody.appendChild(row);
+    });
+}
+
+function createPageItem(label, targetPage, disabled, active = false) {
+    const li = document.createElement('li');
+    li.className = `page-item ${disabled ? 'disabled' : ''} ${active ? 'active' : ''}`.trim();
+
+    const link = document.createElement('a');
+    link.className = 'page-link';
+    link.href = '#';
+    link.textContent = label;
+
+    if (disabled) {
+        link.tabIndex = -1;
+        link.setAttribute('aria-disabled', 'true');
+    } else {
+        link.addEventListener('click', (event) => {
+            event.preventDefault();
+            if (targetPage === currentPage || targetPage < 0) {
+                return;
+            }
+            currentPage = targetPage;
+            fetchPatients();
+        });
+    }
+
+    li.appendChild(link);
+    return li;
+}
+
+function updatePaginationControls(pageData) {
+    const wrapper = document.getElementById('paginationWrapper');
+    const controls = document.getElementById('paginationControls');
+    const summary = document.getElementById('paginationSummary');
+
+    controls.innerHTML = '';
+
+    if (!pageData || pageData.totalPages <= 1) {
+        wrapper.style.display = 'none';
+        summary.textContent = '';
+        return;
+    }
+
+    wrapper.style.display = '';
+
+    const { pageNumber, totalPages, totalElements, pageSize: size, first, last } = pageData;
+
+    const start = totalElements === 0 ? 0 : pageNumber * size + 1;
+    const end = totalElements === 0 ? 0 : Math.min(totalElements, (pageNumber + 1) * size);
+    summary.textContent = `Showing ${start}–${end} of ${totalElements} patients`;
+
+    controls.appendChild(createPageItem('Prev', pageNumber - 1, first));
+
+    const maxButtons = 5;
+    let startPage = Math.max(0, pageNumber - Math.floor(maxButtons / 2));
+    let endPage = Math.min(totalPages - 1, startPage + maxButtons - 1);
+    if (endPage - startPage + 1 < maxButtons) {
+        startPage = Math.max(0, endPage - maxButtons + 1);
+    }
+
+    for (let i = startPage; i <= endPage; i++) {
+        controls.appendChild(createPageItem((i + 1).toString(), i, false, i === pageNumber));
+    }
+
+    controls.appendChild(createPageItem('Next', pageNumber + 1, last));
+}
+
+function fetchPatients() {
+    const params = new URLSearchParams();
+    params.set('page', currentPage);
+    params.set('size', pageSize);
+    if (currentSearch) {
+        params.set('search', currentSearch);
+    }
+
+    fetch(`/api/patients?${params.toString()}`)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Failed to load patients');
+            }
+            return response.json();
+        })
+        .then(data => {
+            currentPage = data.pageNumber ?? 0;
+            pageSize = data.pageSize ?? pageSize;
+            renderTable(data.content || []);
+            updatePaginationControls(data);
+        })
+        .catch(() => {
+            const noResults = document.getElementById('noResults');
+            noResults.innerText = 'Error loading patients!';
+            noResults.style.display = 'block';
+            document.getElementById('patientsTbody').innerHTML = '';
+            document.getElementById('paginationWrapper').style.display = 'none';
+        });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    fetchPatients();
+
+    document.getElementById('searchInput').addEventListener('input', function () {
+        currentSearch = this.value.trim();
+        currentPage = 0;
+        fetchPatients();
+    });
+});
+</script>
+</body>
+</html>

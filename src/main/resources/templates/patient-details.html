@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Patient Details</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Bootstrap 5.3 CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+        .card-details {
+            border-radius: 1.25rem;
+            box-shadow: 0 2px 24px 0 rgba(33, 37, 41, 0.05);
+        }
+        .section-title {
+            font-weight: 600;
+            font-size: 1.2rem;
+        }
+        .edit-field {
+            border: 1px solid #b6c3d2;
+            border-radius: 8px;
+            padding: 4px 8px;
+            min-width: 110px;
+        }
+        .clickable-row {
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .clickable-row:hover {
+            background: #f2faff;
+        }
+    </style>
+</head>
+<body class="bg-light">
+<div th:replace="fragments/navbar :: navbar"></div>
+
+<div class="container my-5">
+    <div class="card card-details border-0 p-4 mb-5">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="mb-0 text-primary"><i class="bi bi-person-circle me-2"></i> Patient Details</h2>
+            <div>
+                <button id="editBtn" class="btn btn-warning me-2"><i class="bi bi-pencil"></i> Edit</button>
+                <button id="saveBtn" class="btn btn-success me-2" style="display:none;"><i class="bi bi-save"></i> Save</button>
+                <button id="deleteBtn" class="btn btn-danger"><i class="bi bi-trash"></i> Delete</button>
+            </div>
+        </div>
+        <form id="patientForm">
+            <div class="row mb-3">
+                <div class="col-md-6 mb-2">
+                    <label class="form-label fw-bold">Name:</label>
+                    <span class="display-field" id="nameField"></span>
+                    <input type="text" class="form-control edit-field d-none" id="nameInput" name="name">
+                </div>
+                <div class="col-md-6 mb-2">
+                    <label class="form-label fw-bold">Date of Birth:</label>
+                    <span class="display-field" id="dobField"></span>
+                    <input type="date" class="form-control edit-field d-none" id="dobInput" name="dateOfBirth">
+                </div>
+                <div class="col-md-6 mb-2">
+                    <label class="form-label fw-bold">Address:</label>
+                    <span class="display-field" id="addressField"></span>
+                    <input type="text" class="form-control edit-field d-none" id="addressInput" name="address">
+                </div>
+                <div class="col-md-6 mb-2">
+                    <label class="form-label fw-bold">City:</label>
+                    <span class="display-field" id="cityField"></span>
+                    <input type="text" class="form-control edit-field d-none" id="cityInput" name="city">
+                </div>
+                <div class="col-md-6 mb-2">
+                    <label class="form-label fw-bold">Phone Number:</label>
+                    <span class="display-field" id="phoneField"></span>
+                    <input type="text" class="form-control edit-field d-none" id="phoneInput" name="phoneNumber">
+                </div>
+                <div class="col-md-6 mb-2">
+                    <label class="form-label fw-bold">Age:</label>
+                    <span class="display-field" id="ageField"></span>
+                    <input type="number" class="form-control edit-field d-none" id="ageInput" name="age" min="0">
+                </div>
+                <div class="col-md-6 mb-2">
+                    <label class="form-label fw-bold">Gender:</label>
+                    <span class="display-field" id="genderField"></span>
+                    <select class="form-select edit-field d-none" id="genderInput" name="gender">
+                        <option value="">Select</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-4 col-md-12">
+            <div class="card card-details border-0 p-3 mb-4">
+                <div class="section-title text-secondary mb-2">Appointments</div>
+                <table class="table table-hover table-sm mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>Doctor</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="appointmentsTbody">
+                        <!-- Appointments go here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="col-lg-4 col-md-12">
+            <div class="card card-details border-0 p-3 mb-4">
+                <div class="section-title text-secondary mb-2">Indoor Admissions</div>
+                <table class="table table-hover table-sm mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Admission Date</th>
+                            <th>Ward</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admissionsTbody">
+                        <!-- Admissions go here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="col-lg-4 col-md-12">
+            <div class="card card-details border-0 p-3 mb-4">
+                <div class="section-title text-secondary mb-2">Bills</div>
+                <table class="table table-hover table-sm mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Bill Date</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="billsTbody">
+                        <!-- Bills go here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap & JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const patientId = new URLSearchParams(window.location.search).get('id');
+let patientData = {};
+
+function formatDate(value, opts = {}) {
+    if (!value) {
+        return '';
+    }
+    try {
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) {
+            return value;
+        }
+        // If opts.dateOnly is true, format as date only
+        if (opts.dateOnly) {
+            return new Intl.DateTimeFormat(undefined, {
+                year: 'numeric',
+                month: 'short',
+                day: '2-digit'
+            }).format(date);
+        }
+        // Otherwise, format with time
+        return new Intl.DateTimeFormat(undefined, {
+            year: 'numeric',
+            month: 'short',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit'
+        }).format(date);
+    } catch (e) {
+        return value;
+    }
+}
+
+function fetchPatient() {
+    fetch('/api/patients/' + patientId)
+        .then(res => res.json())
+        .then(data => {
+            patientData = data;
+            renderPatient(data);
+            renderAppointments(data.appointments || []);
+            renderAdmissions(data.indoorAdmissions || []);
+            renderBills(data.bills || []);
+        });
+}
+
+function renderPatient(patient) {
+    // Display fields
+    document.getElementById('nameField').innerText = patient.name || '';
+    document.getElementById('dobField').innerText = patient.dateOfBirth || '';
+    document.getElementById('addressField').innerText = patient.address || '';
+    document.getElementById('cityField').innerText = patient.city || '';
+    document.getElementById('phoneField').innerText = patient.phoneNumber || '';
+    document.getElementById('ageField').innerText = patient.age || '';
+    document.getElementById('genderField').innerText = patient.gender || '';
+
+    // Edit fields
+    document.getElementById('nameInput').value = patient.name || '';
+    document.getElementById('dobInput').value = patient.dateOfBirth || '';
+    document.getElementById('addressInput').value = patient.address || '';
+    document.getElementById('cityInput').value = patient.city || '';
+    document.getElementById('phoneInput').value = patient.phoneNumber || '';
+    document.getElementById('ageInput').value = patient.age || '';
+    document.getElementById('genderInput').value = patient.gender || '';
+}
+
+function renderAppointments(appointments) {
+    const tbody = document.getElementById('appointmentsTbody');
+    tbody.innerHTML = '';
+    if (appointments.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted">No Appointments</td></tr>';
+        return;
+    }
+    appointments.forEach(a => {
+        const tr = document.createElement('tr');
+        tr.classList.add('clickable-row');
+        tr.onclick = () => window.location.href = `/appointment-details?id=${a.id}`;
+        tr.innerHTML = `
+            <td>${formatDate(a.createdAt)}</td>
+            <td>${a.doctorName || '-'}</td>
+            <td>${a.status || (a.deleted ? 'Deleted' : 'Active')}</td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+function renderAdmissions(admissions) {
+    const tbody = document.getElementById('admissionsTbody');
+    tbody.innerHTML = '';
+    if (admissions.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted">No Admissions</td></tr>';
+        return;
+    }
+    admissions.forEach(a => {
+        const tr = document.createElement('tr');
+        tr.classList.add('clickable-row');
+    tr.onclick = () => window.location.href = `/indoor-admissions/${a.id}`;
+        tr.innerHTML = `
+            <td>${formatDate(a.dateOfAdmission, {dateOnly: true})}</td>
+            <td>${a.ward || ''}</td>
+            <td>${a.status || (a.dateOfDischarge ? 'Discharged' : 'Admitted')}</td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+function renderBills(bills) {
+    const tbody = document.getElementById('billsTbody');
+    tbody.innerHTML = '';
+    if (!bills || bills.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted">No Bills</td></tr>';
+        return;
+    }
+    bills.forEach(b => {
+        const tr = document.createElement('tr');
+        tr.classList.add('clickable-row');
+    tr.onclick = () => window.location.href = `/billing?id=${b.id}`;
+        tr.innerHTML = `
+            <td>${formatDate(b.date, {dateOnly: true})}</td>
+            <td>${b.totalAmount != null ? new Intl.NumberFormat(undefined, { style: 'currency', currency: 'INR' }).format(b.totalAmount) : ''}</td>
+            <td>${b.status || ''}</td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+document.getElementById('editBtn').addEventListener('click', function() {
+    document.querySelectorAll('.display-field').forEach(el => el.classList.add('d-none'));
+    document.querySelectorAll('.edit-field').forEach(el => el.classList.remove('d-none'));
+    this.style.display = 'none';
+    document.getElementById('saveBtn').style.display = '';
+});
+
+document.getElementById('saveBtn').addEventListener('click', function() {
+    const updated = {
+        ...patientData,
+        name: document.getElementById('nameInput').value,
+        dateOfBirth: document.getElementById('dobInput').value,
+        address: document.getElementById('addressInput').value,
+        city: document.getElementById('cityInput').value,
+        phoneNumber: document.getElementById('phoneInput').value,
+        age: document.getElementById('ageInput').value,
+        gender: document.getElementById('genderInput').value
+    };
+
+    fetch('/api/patients/' + patientId, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(updated)
+    })
+    .then(res => res.ok ? res.json() : Promise.reject(res))
+    .then(data => {
+        patientData = data;
+        renderPatient(data);
+        document.querySelectorAll('.display-field').forEach(el => el.classList.remove('d-none'));
+        document.querySelectorAll('.edit-field').forEach(el => el.classList.add('d-none'));
+        document.getElementById('editBtn').style.display = '';
+        document.getElementById('saveBtn').style.display = 'none';
+    })
+    .catch(err => alert("Error saving changes!"));
+});
+
+document.getElementById('deleteBtn').addEventListener('click', function() {
+    if (confirm("Are you sure you want to delete this patient?")) {
+        fetch('/api/patients/' + patientId, {method: 'DELETE'})
+            .then(res => {
+                if (res.ok) window.location.href = '/patients/list';
+                else alert("Error deleting patient!");
+            });
+    }
+});
+
+fetchPatient();
+</script>
+</body>
+</html>

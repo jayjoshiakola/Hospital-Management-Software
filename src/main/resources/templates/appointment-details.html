@@ -151,6 +151,123 @@ const collectSelectedIds = (fieldId) => {
     return values ? values.map(v => Number(v)) : [];
 };
 
+// --- AI autofill support (from speech-to-text) ---
+const AI_AUTOFILL_STORAGE_KEY = 'ai_autofill_payload';
+
+function normalizePhraseList(arr) {
+    if (!Array.isArray(arr)) return [];
+    const seen = new Set();
+    const out = [];
+    arr.forEach(v => {
+        const s = String(v || '').trim();
+        if (!s) return;
+        const key = s.toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        out.push(s);
+    });
+    return out;
+}
+
+async function apiGetJson(url) {
+    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+    const text = await res.text();
+    if (!res.ok) throw new Error(text || ('GET failed: ' + res.status));
+    return text ? JSON.parse(text) : null;
+}
+
+async function apiPostJson(url, bodyObj) {
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(bodyObj || {})
+    });
+    const text = await res.text();
+    if (!res.ok) throw new Error(text || ('POST failed: ' + res.status));
+    return text ? JSON.parse(text) : null;
+}
+
+async function resolveLookupId(entity, phrase) {
+    const q = String(phrase || '').trim();
+    if (!q) return null;
+
+    const results = await apiGetJson(`/api/${entity}/search?query=${encodeURIComponent(q)}`);
+    if (Array.isArray(results) && results.length) {
+        const lower = q.toLowerCase();
+        const exact = results.find(r => (r && r.text != null) && String(r.text).trim().toLowerCase() === lower);
+        if (exact && exact.id != null) return { id: exact.id, text: exact.text };
+    }
+
+    // Not found: create (normalize label similar to manual createTag handler)
+    const created = await apiPostJson(`/api/${entity}`, { text: capitalizeFirstOnly(q) });
+    if (created && created.id != null) return { id: created.id, text: created.text || capitalizeFirstOnly(q) };
+    return null;
+}
+
+async function applyAiToSelect2Field(fieldId, entity, phrases) {
+    const $el = $('#' + fieldId);
+    if (!$el || !$el.length) return;
+
+    const normalized = normalizePhraseList(phrases);
+    if (!normalized.length) return;
+
+    let currentVals = ($el.val() || []).map(String);
+
+    for (const phrase of normalized) {
+        try {
+            const resolved = await resolveLookupId(entity, phrase);
+            if (!resolved) continue;
+            const idStr = String(resolved.id);
+            ensureOption($el, resolved.id, capitalizeFirstOnly(String(resolved.text || phrase)), true);
+            currentVals.push(idStr);
+        } catch (e) {
+            // best-effort: skip phrase on errors
+        }
+    }
+
+    currentVals = Array.from(new Set(currentVals.filter(v => v != null && String(v).trim() !== '').map(String)));
+    $el.val(currentVals).trigger('change');
+}
+
+async function maybeAutoFillFromAi() {
+    const params = new URLSearchParams(window.location.search);
+    const wantsAutofill = params.get('autofill') === '1';
+    if (!wantsAutofill) return;
+
+    let payloadRaw = null;
+    try { payloadRaw = sessionStorage.getItem(AI_AUTOFILL_STORAGE_KEY); } catch (e) { payloadRaw = null; }
+    if (!payloadRaw) return;
+
+    let payload;
+    try { payload = JSON.parse(payloadRaw); } catch (e) { return; }
+
+    if (!payload || String(payload.appointmentId || '') !== String(appointmentId || '')) return;
+    const ai = payload.ai;
+    if (!ai || typeof ai !== 'object') return;
+
+    const map = [
+        { key: 'presenting_symptoms', fieldId: 'presentingSymptoms', entity: 'presentingsymptom' },
+        { key: 'history_of_present_illness', fieldId: 'medicalHistoryEvents', entity: 'medicalhistoryevent' },
+        { key: 'family_history', fieldId: 'familyHistoryEvents', entity: 'familyhistoryevent' },
+        { key: 'clinical_examination', fieldId: 'physicalExaminationFindings', entity: 'physicalexaminationfinding' },
+        { key: 'radiological_findings', fieldId: 'recommendedInvestigations', entity: 'recommendedinvestigation' },
+        { key: 'diagnosis', fieldId: 'diagnosisEntitys', entity: 'diagnosisentity' },
+        { key: 'treatment_given', fieldId: 'treatmentPlans', entity: 'treatmentplan' },
+        { key: 'prescribed_medications', fieldId: 'prescribedMedications', entity: 'prescribedmedication' },
+        { key: 'follow_up_instructions', fieldId: 'followUpInstructions', entity: 'followupinstruction' },
+        { key: 'advice', fieldId: 'lifestyleAdvices', entity: 'lifestyleadvice' },
+    ];
+
+    // Apply sequentially (simpler, avoids thundering herd of creates)
+    for (const m of map) {
+        const phrases = ai[m.key];
+        await applyAiToSelect2Field(m.fieldId, m.entity, phrases);
+    }
+
+    // Clear payload after successful run to avoid repeating on refresh
+    try { sessionStorage.removeItem(AI_AUTOFILL_STORAGE_KEY); } catch (e) {}
+}
+
 // Delegated handlers — read data-field (stamped when dropdown opens)
 $(document).on('click', '.select2-edit-btn', function(e) {
     e.preventDefault(); e.stopPropagation();
@@ -375,6 +492,9 @@ $(document).ready(function() {
         m2mFields.forEach(({ id, entity }) => {
             select2AjaxWithCreate($('#' + id), entity, appt[id]);
         });
+
+        // Run AI autofill after Select2 widgets are initialized
+        maybeAutoFillFromAi().catch(() => {});
     });
 
     // SAVE EDIT — update option, dropdown results, AND selected tags so UI reflects new text

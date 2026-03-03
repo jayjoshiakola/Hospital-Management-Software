@@ -1,0 +1,57 @@
+User Prompt
+Extract the following sections from the consultation transcript:
+
+Patient Name
+
+Presenting Symptoms
+
+History of Present Illness
+
+Family History
+
+Clinical Examination
+
+Radiological Findings
+
+Diagnosis
+
+Treatment Given
+
+Prescribed Medications
+
+Follow-up Instructions
+
+Advice
+
+Transcript:
+"""
+{{FULL_TRANSCRIPT_HERE}}
+"""
+
+Return strictly valid JSON in this exact format:
+
+{
+  "patient_name": "",
+  "presenting_symptoms": [],
+  "history_of_present_illness": [],
+  "family_history": [],
+  "clinical_examination": [],
+  "radiological_findings": [],
+  "diagnosis": [],
+  "treatment_given": [],
+  "prescribed_medications": [],
+  "follow_up_instructions": [],
+  "advice": []
+}
+
+Each array element must be:
+
+Short clinical phrase
+
+No full paragraphs
+
+No numbering
+
+No extra keys
+
+If a section is not mentioned, return an empty array.
